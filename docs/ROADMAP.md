@@ -138,12 +138,12 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] Restart restores the last state and recent alerts from history - a deploy repeats no alert
 
 ### E09a – Telegram alerts
-- [ ] `Notifier` interface; Telegram notifier via plain Bot API call with `httpx` — REQ-079, REQ-080, REQ-201
-- [ ] Content: name, price vs. MSRP, shop, direct link, delivery time — REQ-071, REQ-081
-- [ ] Ops alerts temporarily to Telegram with `[OPS]` prefix (until E09b) — REQ-087
+- [x] `Notifier` interface; Telegram notifier via plain Bot API call with `httpx` — REQ-079, REQ-080, REQ-201
+- [x] Content: name, price vs. MSRP, shop, direct link, delivery time — REQ-071, REQ-081
+- [x] Ops alerts temporarily to Telegram with `[OPS]` prefix (until E09b) — REQ-087
 
 ### E10a – CLI & first deployment
-- [x] CLI: `check <shop> <url>` (`validate-config` done in E05; `run [--once]` done in E07, console output until E09a) — REQ-131
+- [x] CLI: `check <shop> <url>` (`validate-config` done in E05; `run [--once]` done in E07, Telegram since E09a) — REQ-131
 - [x] Dockerfile + Compose, < 300 MB RAM, health endpoint bound to the LAN — REQ-150, REQ-154, REQ-158, REQ-182
 - [x] structlog JSON logging — REQ-149
 - [ ] Deploy to the home-server mini PC, 24/7 — REQ-153, REQ-155, REQ-157
