@@ -7,6 +7,7 @@ to the console through `out`.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable
 from datetime import datetime
 
@@ -21,10 +22,19 @@ from arkraider.domain.alerts import CooldownGate
 from arkraider.domain.clock import Clock, SystemClock
 from arkraider.domain.events import EventKind
 from arkraider.monitor import Alert, EventBus, Monitor, RoundCompleted, Scheduler
+from arkraider.ops import (
+    HealthcheckPinger,
+    HealthState,
+    NightlyBackup,
+    get_logger,
+    start_health_server,
+)
 from arkraider.storage.db import make_engine, migrate, sqlite_url
 from arkraider.storage.store import HistoryStore
 
 Output = Callable[[str], None]
+
+log = get_logger()
 
 HTTP_TIMEOUT = httpx.Timeout(30.0)
 
@@ -45,12 +55,45 @@ async def run_monitor(
     try:
         migrate(engine)
         store = HistoryStore(engine)
-        bus = EventBus(on_error=lambda exc, msg: out(f"[ERROR] {type(msg).__name__}: {exc!r}"))
+        bus = EventBus(on_error=_log_handler_error)
         store.subscribe(bus)  # first: stored before anyone is notified
         _subscribe_console(bus, out)
-        await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
+        async with contextlib.AsyncExitStack() as ops:
+            await _start_ops(ops, settings, bus, clock, once=once)
+            await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
     finally:
         engine.dispose()
+
+
+def _log_handler_error(exc: BaseException, message: object) -> None:
+    log.error("handler_failed", message=type(message).__name__, exc_info=exc)
+
+
+async def _start_ops(
+    stack: contextlib.AsyncExitStack, settings: Settings, bus: EventBus, clock: Clock, *, once: bool
+) -> None:
+    """Backup, uptime ping and health endpoint (E10a); all driven by `RoundCompleted`."""
+    backup = NightlyBackup(
+        settings.database_path, settings.backup_path, clock, keep=settings.backup_keep
+    )
+    bus.subscribe(RoundCompleted, backup.on_round)
+
+    if settings.healthcheck_url is not None:
+        http = await stack.enter_async_context(httpx.AsyncClient())
+        pinger = HealthcheckPinger(str(settings.healthcheck_url), http, clock)
+        bus.subscribe(RoundCompleted, pinger.on_round)
+
+    if not once and settings.health_port is not None:
+        state = HealthState(clock, settings.health_max_age)
+        bus.subscribe(RoundCompleted, state.on_round)
+        server = await start_health_server(state, settings.health_host, settings.health_port)
+        stack.push_async_callback(_close_server, server)
+        log.info("health_endpoint_started", host=settings.health_host, port=settings.health_port)
+
+
+async def _close_server(server: asyncio.Server) -> None:
+    server.close()
+    await server.wait_closed()
 
 
 async def _run(

@@ -31,6 +31,10 @@ class FakeShop(ShopAdapter):
         self.listing_calls = 0
         self.offer_calls: list[str] = []
 
+    @classmethod
+    def is_product_url(cls, url: str) -> bool:
+        return "/html/product/" in url
+
     def show(self, product_id: str, price: str, availability: Availability, **offer: Any) -> None:
         self.listing[product_id] = (Decimal(price), availability)
         self.offers[product_id] = {"price": Decimal(price), "availability": availability, **offer}
