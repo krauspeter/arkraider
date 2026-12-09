@@ -102,7 +102,24 @@ flowchart LR
 
 ## Quick start
 
-> Filled in with M1a. Target: copy the example config, add a Telegram token, `docker compose up`.
+On the home server (Debian/Ubuntu with Docker Compose):
+
+```bash
+git clone https://github.com/krauspeter/arkraider.git
+cd arkraider
+cp .env.example .env                       # Telegram token, Healthchecks.io URL, ...
+cp watchlist.example.yaml watchlist.yaml   # what to watch
+mkdir -p data && sudo chown 10001:10001 data   # the container runs as user 10001
+docker compose run --rm arkraider validate-config
+docker compose up -d --build
+docker compose logs -f                     # one JSON object per line
+curl -s http://127.0.0.1:8080/health       # {"status": "ok", "last_round": ...}
+```
+
+The container restarts by itself (`restart: unless-stopped`), stays below 300 MB RAM and keeps
+all data in `./data`. Its health endpoint is published on `127.0.0.1` only; set
+`ARKRAIDER_HEALTH_BIND` in `.env` to the server's LAN IP to reach it from the LAN – never
+`0.0.0.0`. Backups and restore: see [Operation](#operation).
 
 Development setup (needs [uv](https://docs.astral.sh/uv/)):
 
@@ -158,6 +175,49 @@ written to SQLite in `ARKRAIDER_DATA_DIR` (default `./data/arkraider.db`):
 Money is stored in cents, timestamps in UTC. The schema is migrated with Alembic on every start;
 after a restart the last known state is loaded, so a deploy does not repeat alerts.
 
+## Operation
+
+**Check one page.** `check` fetches a category or product page the same polite way the monitor
+does and prints what the adapter parses – useful for a new watchlist entry or after a parser
+error:
+
+```bash
+uv run arkraider check alternate "https://www.alternate.de/Grafikkarten/NVIDIA-Grafikkarten/RTX-5080"
+uv run arkraider check alternate "https://www.alternate.de/html/product/100124310"
+```
+
+**Logs.** structlog writes one JSON object per line in the container and readable lines in a
+terminal (`ARKRAIDER_LOG_FORMAT=auto|json|console`).
+
+**Health.** With `ARKRAIDER_HEALTH_PORT` set (Compose: 8080), `GET /health` answers `200` while
+scheduler rounds complete and `503` when the last one is older than
+`ARKRAIDER_HEALTH_MAX_AGE_MINUTES` (default 15). Docker's healthcheck uses it. With
+`ARKRAIDER_HEALTHCHECK_URL` set, every round pings [Healthchecks.io](https://healthchecks.io)
+(at most once a minute); set the check's period to 5 minutes and it alerts you when the host,
+the container or the loop stops. A failed ping is only logged.
+
+**Backups.** The running monitor copies the database once a day (first round after 00:00 UTC)
+with SQLite's online backup API into `ARKRAIDER_BACKUP_DIR` (default `data/backups`) as
+`arkraider-YYYY-MM-DD.db` and keeps the newest `ARKRAIDER_BACKUP_KEEP` (default 14). The
+heimserver backup takes the files from there. A backup on demand:
+
+```bash
+docker compose exec arkraider arkraider backup   # or: uv run arkraider backup
+```
+
+**Restore.** Stop the monitor, replace the database with a backup, start again – the schema is
+migrated on start, and the last known state is loaded from the restored history:
+
+```bash
+docker compose stop arkraider
+mv data/arkraider.db data/arkraider.db.broken
+rm -f data/arkraider.db-wal data/arkraider.db-shm
+cp data/backups/arkraider-2026-12-30.db data/arkraider.db
+sudo chown 10001:10001 data/arkraider.db
+docker compose start arkraider
+docker compose logs --tail 20 arkraider          # "Restored the last state of N offers ..."
+```
+
 ## Development
 
 Checks (the same as in CI):
@@ -173,7 +233,8 @@ arkraider/
 ├── src/arkraider/   the monitor (Python 3.13)
 ├── tests/           unit, parser (HTML fixtures) and integration tests
 ├── docs/            requirements, roadmap, ADRs, checkout checklists
-├── deploy/          Compose file for the home server
+├── compose.yaml     Docker Compose file for the home server
+├── deploy/          server-side extras (later)
 ├── infra/ha/        Home Assistant package, copied into heimserver
 ├── notebooks/       data exploration (M6)
 └── firmware/        Arduino notifier (M5)
