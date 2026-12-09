@@ -126,9 +126,10 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] Fixture-based parser tests (category + product page); ToS note in adapter docstring — REQ-054, REQ-175
 
 ### E07 – Scheduler
-- [ ] asyncio scheduling loop, default interval 2 min per category page — REQ-045, REQ-143
-- [ ] In-process event bus (monitor → storage → notifiers) — REQ-144
-- [ ] Retry with backoff; ops alert after N consecutive failures — REQ-049
+- [x] asyncio scheduling loop, default interval 2 min per category page — REQ-045, REQ-143
+- [x] In-process event bus (monitor → storage → notifiers) — REQ-144
+- [x] Retry with backoff; ops alert after N consecutive failures — REQ-049
+- [x] Monitor: category page as pre-filter, product page only for possible hits; pause/slowdown per shop — REQ-036, REQ-177
 
 ### E08 – Storage & history
 - [ ] SQLAlchemy 2.0 + SQLite, Alembic migrations — REQ-103, REQ-104, REQ-109
@@ -141,7 +142,7 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [ ] Ops alerts temporarily to Telegram with `[OPS]` prefix (until E09b) — REQ-087
 
 ### E10a – CLI & first deployment
-- [ ] CLI: `arkraider run`, `check <shop> <url>` (`validate-config` done in E05) — REQ-131
+- [ ] CLI: `check <shop> <url>` (`validate-config` done in E05; `run [--once]` done in E07, console output until E09a) — REQ-131
 - [ ] Dockerfile + Compose, < 300 MB RAM, health endpoint bound to the LAN — REQ-150, REQ-154, REQ-158, REQ-182
 - [ ] structlog JSON logging — REQ-149
 - [ ] Deploy to the home-server mini PC, 24/7 — REQ-153, REQ-155, REQ-157
