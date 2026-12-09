@@ -18,6 +18,15 @@ class Alert:
 
 
 @dataclass(frozen=True, slots=True)
+class AlertDelivered:
+    """A notifier delivered the alert for `event` - recorded in the alerts table."""
+
+    event: Event
+    channel: str
+    delivered_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class RoundCompleted:
     """One scheduler round is done - used for heartbeats and uptime pings (REQ-106, REQ-159)."""
 
