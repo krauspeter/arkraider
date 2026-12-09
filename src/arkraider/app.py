@@ -62,8 +62,8 @@ async def run_monitor(
         _subscribe_console(bus, out)
         async with contextlib.AsyncExitStack() as ops:
             await _start_ops(ops, settings, bus, clock, once=once)
-            async with _telegram(settings, bus, clock, sleep):
-                await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
+            await ops.enter_async_context(_telegram(settings, bus, clock, sleep))
+            await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
     finally:
         engine.dispose()
 

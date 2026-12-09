@@ -18,6 +18,7 @@ from arkraider.domain.clock import FrozenClock
 from arkraider.domain.events import Event, EventKind
 from arkraider.domain.models import Availability
 from arkraider.monitor import Alert
+from arkraider.notifiers.telegram import TelegramError
 from arkraider.storage.db import make_engine, sqlite_url
 from arkraider.storage.schema import AlertRow
 from arkraider.storage.store import HistoryStore
@@ -223,11 +224,10 @@ async def test_telegram_outage_does_not_stop_monitoring(
 
     assert telegram.call_count == 1
     assert json.loads(telegram.calls.last.request.content)["text"].startswith("[OPS] alternate")
-    failed = [log for log in logs if log["event"] == "handler_failed"]
-    assert len(failed) == 1
-    assert failed[0]["message"] == "HealthChange"
-    assert type(failed[0]["exc_info"]).__name__ == "TelegramError"
-    assert "1:fake" not in str(failed[0]["exc_info"])
+    [failed] = [log for log in logs if log["event"] == "handler_failed"]
+    assert failed["message"] == "HealthChange"
+    assert isinstance(failed["exc_info"], TelegramError)
+    assert "1:fake" not in str(failed["exc_info"])
     assert not any("1:fake" in line for line in lines)
     assert any(" round: " in line for line in lines)  # the round still completed
 
