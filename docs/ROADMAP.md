@@ -132,9 +132,10 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] Monitor: category page as pre-filter, product page only for possible hits; pause/slowdown per shop — REQ-036, REQ-177
 
 ### E08 – Storage & history
-- [ ] SQLAlchemy 2.0 + SQLite, Alembic migrations — REQ-103, REQ-104, REQ-109
-- [ ] Append-only event table: price snapshots, availability changes, alerts, purchases — REQ-105, REQ-114
-- [ ] Write on change + hourly heartbeat snapshot; unlimited retention; UTC timestamps — REQ-106, REQ-107, REQ-112
+- [x] SQLAlchemy 2.0 + SQLite, Alembic migrations — REQ-103, REQ-104, REQ-109
+- [x] Append-only event table: price snapshots, availability changes, alerts, purchases — REQ-105, REQ-114
+- [x] Write on change + hourly heartbeat snapshot; unlimited retention; UTC timestamps — REQ-106, REQ-107, REQ-112
+- [x] Restart restores the last state and recent alerts from history - a deploy repeats no alert
 
 ### E09a – Telegram alerts
 - [ ] `Notifier` interface; Telegram notifier via plain Bot API call with `httpx` — REQ-079, REQ-080, REQ-201
