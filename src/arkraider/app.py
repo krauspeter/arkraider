@@ -1,13 +1,14 @@
 """Composition root: wires settings, watchlist, adapters, monitor and scheduler.
 
-Until the Telegram notifier exists (E09a), alerts and system messages are written
-to the console through `out`.
+Alerts and system messages are written to the console through `out` and, when
+configured, sent to Telegram (E09a).
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 import httpx
@@ -21,6 +22,7 @@ from arkraider.domain.alerts import CooldownGate
 from arkraider.domain.clock import Clock, SystemClock
 from arkraider.domain.events import EventKind
 from arkraider.monitor import Alert, EventBus, Monitor, RoundCompleted, Scheduler
+from arkraider.notifiers import TelegramNotifier, subscribe_notifier
 from arkraider.storage.db import make_engine, migrate, sqlite_url
 from arkraider.storage.store import HistoryStore
 
@@ -48,7 +50,8 @@ async def run_monitor(
         bus = EventBus(on_error=lambda exc, msg: out(f"[ERROR] {type(msg).__name__}: {exc!r}"))
         store.subscribe(bus)  # first: stored before anyone is notified
         _subscribe_console(bus, out)
-        await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
+        async with _telegram(settings, bus, clock, sleep):
+            await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
     finally:
         engine.dispose()
 
@@ -89,6 +92,22 @@ async def _run(
             await scheduler.run_once()
         else:
             await scheduler.run_forever(stop or asyncio.Event())
+
+
+@asynccontextmanager
+async def _telegram(
+    settings: Settings, bus: EventBus, clock: Clock, sleep: Sleep
+) -> AsyncIterator[None]:
+    """Send alerts and ops messages to Telegram while monitoring, if configured (E09a)."""
+    if settings.telegram_bot_token is None or settings.telegram_chat_id is None:
+        yield
+        return
+    async with httpx.AsyncClient() as http:
+        notifier = TelegramNotifier(
+            http, settings.telegram_bot_token, settings.telegram_chat_id, sleep=sleep
+        )
+        subscribe_notifier(bus, notifier, clock)
+        yield
 
 
 def _subscribe_console(bus: EventBus, out: Output) -> None:
