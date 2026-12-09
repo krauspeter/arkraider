@@ -23,7 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv publishes no floating major tag, so pin the exact version (Dependabot bumps it)
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
