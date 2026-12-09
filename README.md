@@ -114,6 +114,32 @@ uv run pre-commit install
 uv run arkraider --version
 ```
 
+## Configuration
+
+Two files, both git-ignored – only the examples are committed:
+
+| File | Content |
+|---|---|
+| `watchlist.yaml` | What to watch: MSRP, max price, tolerance, priority, shops with category pages and keyword filters. Start from [`watchlist.example.yaml`](watchlist.example.yaml). |
+| `.env` | Secrets and settings, all prefixed `ARKRAIDER_`. Start from [`.env.example`](.env.example). |
+
+```bash
+cp watchlist.example.yaml watchlist.yaml
+cp .env.example .env
+uv run arkraider validate-config
+```
+
+`validate-config` checks both strictly – unknown keys, wrong prices, invalid URLs – and lists every
+problem with the entry it belongs to:
+
+```
+watchlist.yaml: invalid watchlist
+  - entry 'rtx-5080': msrp: Decimal input should have no more than 2 decimal places
+  - entry 'rtx-5080': priorty: unknown key - typo?
+```
+
+## Development
+
 Checks (the same as in CI):
 
 ```bash

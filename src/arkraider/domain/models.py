@@ -11,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 CENT = Decimal("0.01")
 
@@ -102,17 +102,54 @@ class Offer(_Frozen):
         return self.price + (self.shipping or Decimal(0))
 
 
+def _normalise(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+class ShopTarget(_Frozen):
+    """Where and how to find a watch entry in one shop (REQ-016, REQ-018, ADR-0003).
+
+    The category pages are polled; every product listed there is matched against
+    `include`, `exclude` and `product_ids`. Keywords are case-insensitive.
+    """
+
+    category_urls: list[HttpUrl] = Field(min_length=1)
+    include: list[str] = Field(default=[], description="All of these must be in the name")
+    exclude: list[str] = Field(default=[], description="None of these may be in the name")
+    product_ids: list[str] = Field(default=[], description="If set, only these articles")
+
+    def matches(self, product: Product) -> bool:
+        if self.product_ids and product.product_id not in self.product_ids:
+            return False
+        name = _normalise(product.name)
+        if not all(_normalise(word) in name for word in self.include):
+            return False
+        return not any(_normalise(word) in name for word in self.exclude)
+
+
+Slug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]*$")]
+
+
 class WatchEntry(_Frozen):
     """One item on the watchlist (REQ-056)."""
 
-    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$", description="Stable slug, e.g. 'rtx-5080'")
+    id: Slug = Field(description="Stable identifier, e.g. 'rtx-5080'")
     name: str = Field(min_length=1)
     msrp: Price
     max_price: Price | None = Field(default=None, description="Defaults to the MSRP (REQ-067)")
     tolerance_pct: Percent = Decimal(0)  # REQ-069
     priority: Priority = Priority.MEDIUM
+    shops: dict[Slug, ShopTarget] = Field(min_length=1)
     launch_date: date | None = None  # REQ-026
-    expires_at: UtcDatetime | None = None  # REQ-061
+    active_from: UtcDatetime | None = None  # active window start (REQ-056)
+    expires_at: UtcDatetime | None = None  # active window end (REQ-061)
+
+    @model_validator(mode="after")
+    def _window_is_ordered(self) -> WatchEntry:
+        if self.active_from and self.expires_at and self.active_from >= self.expires_at:
+            msg = "active_from must be before expires_at"
+            raise ValueError(msg)
+        return self
 
     @property
     def price_limit(self) -> Decimal:
@@ -122,4 +159,11 @@ class WatchEntry(_Frozen):
         return limit.quantize(CENT, rounding=ROUND_HALF_UP)
 
     def is_active(self, now: datetime) -> bool:
-        return self.expires_at is None or now < self.expires_at
+        """Inside the active window: from `active_from` (inclusive) to `expires_at`."""
+        started = self.active_from is None or self.active_from <= now
+        return started and (self.expires_at is None or now < self.expires_at)
+
+    def watches(self, product: Product) -> bool:
+        """Whether a product listed in a shop belongs to this entry."""
+        target = self.shops.get(product.shop)
+        return target is not None and target.matches(product)
