@@ -102,12 +102,12 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [ ] Read Alternate's terms of service and write the ToS note — REQ-175
 
 ### E04 – Domain core
-- [ ] Pydantic models: `Product` (EAN, variants), `Offer` (incl. currency), `WatchEntry`, `Event` — REQ-016, REQ-017, REQ-073, REQ-147
-- [ ] Injectable clock for all time-dependent logic — REQ-202
-- [ ] Hit rule engine: in stock and ≤ max price incl. shipping, per-item tolerance (default 0 %) — REQ-067 – REQ-069
-- [ ] State-change detection: back in stock, pre-order flag — REQ-021, REQ-070
-- [ ] Duplicate suppression: state change + configurable cooldown (30 min) — REQ-075, REQ-076
-- [ ] New-only and shop-sold-only filters — REQ-019, REQ-022
+- [x] Pydantic models: `Product` (EAN, variants), `Offer` (incl. currency), `WatchEntry`, `Event` — REQ-016, REQ-017, REQ-073, REQ-147
+- [x] Injectable clock for all time-dependent logic — REQ-202
+- [x] Hit rule engine: in stock and ≤ max price incl. shipping, per-item tolerance (default 0 %) — REQ-067 – REQ-069
+- [x] State-change detection: back in stock, pre-order flag — REQ-021, REQ-070
+- [x] Duplicate suppression: state change + configurable cooldown (30 min) — REQ-075, REQ-076
+- [x] New-only and shop-sold-only filters — REQ-019, REQ-022
 
 ### E05 – Watchlist & configuration
 - [ ] YAML watchlist: name, MSRP, max price, shops, category page per shop, priority (low/med/high), active window, launch date, expiry — REQ-026, REQ-055, REQ-056, REQ-058, REQ-061
