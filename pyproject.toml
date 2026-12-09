@@ -1,0 +1,68 @@
+[project]
+name = "arkraider"
+version = "0.0.0"
+description = "Personal stock & price monitor for hard-to-get gaming hardware – notifies, never buys."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Peter Kraus", email = "355531982+krauspeter@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "typer>=0.29.3",
+]
+
+[project.urls]
+Repository = "https://github.com/krauspeter/arkraider"
+
+[project.scripts]
+arkraider = "arkraider.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.10.12,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+# --- Tools ------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF", "PT", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest works
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--cov=arkraider", "--cov-report=term-missing", "--cov-report=xml"]
+
+[tool.coverage.run]
+branch = true
+source = ["arkraider"]
+
+[tool.coverage.report]
+# REQ-165: overall > 75 % (core logic > 90 % is checked per module once it exists)
+fail_under = 75
+show_missing = true

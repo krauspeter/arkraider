@@ -1,0 +1,44 @@
+# --- Secrets: NEVER commit (REQ-063, REQ-178) --------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Personal config (REQ-062): only the example is committed -----------------
+watchlist.yaml
+!watchlist.example.yaml
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Runtime data (lives on the server, not in git) ---------------------------
+data/
+*.db
+*.sqlite3
+*.log
+backups/
+snapshots/
+
+# --- Notebooks / ML -----------------------------------------------------------
+.ipynb_checkpoints/
+*.parquet
+mlruns/
+
+# --- Editors / OS -------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+.env
+.env.*
+watchlist.yaml
+data
+docs
+notebooks
+firmware
+tests

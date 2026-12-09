@@ -1,0 +1,8 @@
+# LF in the repo regardless of OS (important for scripts in Docker images)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+# Saved HTML snapshots are test fixtures: keep them byte-exact
+tests/fixtures/** -text
