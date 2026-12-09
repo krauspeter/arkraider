@@ -41,6 +41,10 @@ _PRICE = re.compile(r"(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})")
 class AlternateAdapter(ShopAdapter):
     shop = SHOP
 
+    @classmethod
+    def is_product_url(cls, url: str) -> bool:
+        return _PRODUCT_ID.search(urlsplit(url).path) is not None
+
     async def fetch_listing(self, category_url: str) -> list[ListingItem]:
         url = listing_url(category_url)
         html = await self._client.get_text(url)

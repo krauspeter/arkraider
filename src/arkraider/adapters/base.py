@@ -82,6 +82,11 @@ class ShopAdapter(ABC):
         self._client = client
         self._clock = clock
 
+    @classmethod
+    @abstractmethod
+    def is_product_url(cls, url: str) -> bool:
+        """True for a product page (`fetch_offer`), False for a category page."""
+
     @abstractmethod
     async def fetch_listing(self, category_url: str) -> list[ListingItem]:
         """Products shown on a category page."""

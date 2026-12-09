@@ -7,6 +7,7 @@ import pytest
 import respx
 from httpx import Response
 from pydantic import SecretStr
+from structlog.testing import capture_logs
 from typer.testing import CliRunner
 
 from arkraider.adapters.health import HealthChange, HealthKind
@@ -17,6 +18,7 @@ from arkraider.domain.clock import FrozenClock
 from arkraider.domain.events import Event, EventKind
 from arkraider.domain.models import Availability
 from arkraider.monitor import Alert
+from arkraider.notifiers.telegram import TelegramError
 from arkraider.storage.db import make_engine, sqlite_url
 from arkraider.storage.schema import AlertRow
 from arkraider.storage.store import HistoryStore
@@ -210,18 +212,22 @@ async def test_telegram_outage_does_not_stop_monitoring(
     clock = FrozenClock(NOW)
     lines: list[str] = []
 
-    await run_monitor(
-        telegram_settings(tmp_path),
-        Watchlist(version=1, entries=[make_entry()]),
-        lines.append,
-        once=True,
-        clock=clock,
-        sleep=FakeSleep(clock),
-    )
+    with capture_logs() as logs:
+        await run_monitor(
+            telegram_settings(tmp_path),
+            Watchlist(version=1, entries=[make_entry()]),
+            lines.append,
+            once=True,
+            clock=clock,
+            sleep=FakeSleep(clock),
+        )
 
     assert telegram.call_count == 1
     assert json.loads(telegram.calls.last.request.content)["text"].startswith("[OPS] alternate")
-    assert any(line.startswith("[ERROR] HealthChange: TelegramError(") for line in lines)
+    [failed] = [log for log in logs if log["event"] == "handler_failed"]
+    assert failed["message"] == "HealthChange"
+    assert isinstance(failed["exc_info"], TelegramError)
+    assert "1:fake" not in str(failed["exc_info"])
     assert not any("1:fake" in line for line in lines)
     assert any(" round: " in line for line in lines)  # the round still completed
 

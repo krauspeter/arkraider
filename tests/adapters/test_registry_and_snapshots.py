@@ -23,6 +23,10 @@ class TestRegistry:
         class Impostor(ShopAdapter):
             shop = "alternate"
 
+            @classmethod
+            def is_product_url(cls, url: str) -> bool:
+                return False
+
             async def fetch_listing(self, category_url: str) -> list[ListingItem]:
                 return []
 

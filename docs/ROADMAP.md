@@ -143,12 +143,12 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] Ops alerts temporarily to Telegram with `[OPS]` prefix (until E09b) — REQ-087
 
 ### E10a – CLI & first deployment
-- [ ] CLI: `check <shop> <url>` (`validate-config` done in E05; `run [--once]` done in E07, Telegram since E09a) — REQ-131
-- [ ] Dockerfile + Compose, < 300 MB RAM, health endpoint bound to the LAN — REQ-150, REQ-154, REQ-158, REQ-182
-- [ ] structlog JSON logging — REQ-149
+- [x] CLI: `check <shop> <url>` (`validate-config` done in E05; `run [--once]` done in E07, Telegram since E09a) — REQ-131
+- [x] Dockerfile + Compose, < 300 MB RAM, health endpoint bound to the LAN — REQ-150, REQ-154, REQ-158, REQ-182
+- [x] structlog JSON logging — REQ-149
 - [ ] Deploy to the home-server mini PC, 24/7 — REQ-153, REQ-155, REQ-157
-- [ ] Nightly SQLite `.backup` into the heimserver backup target; restore tested once — REQ-108, REQ-203
-- [ ] Healthchecks.io ping from the scheduler loop; alert when it stops — REQ-159
+- [ ] Nightly SQLite `.backup` into the heimserver backup target; restore tested once — REQ-108, REQ-203 *(daily backup, `arkraider backup` and restore steps done; mounting the heimserver target and one restore on the server are open)*
+- [ ] Healthchecks.io ping from the scheduler loop; alert when it stops — REQ-159 *(ping done; creating the check on healthchecks.io and setting the URL on the server are open)*
 
 **Release:** `v0.1.0`, README quickstart, pin repo on GitHub — REQ-200.
 
