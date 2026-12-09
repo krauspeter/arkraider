@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from arkraider.domain.models import Availability, Offer, Product, WatchEntry
+from arkraider.domain.models import Availability, Offer, Product, ShopTarget, WatchEntry
 
 NOW = datetime(2026, 12, 9, 10, 0, tzinfo=UTC)
 EAN_RTX_5060_TI = "4711387994306"  # real EAN from an Alternate product page
@@ -36,7 +36,20 @@ def make_offer(**overrides: Any) -> Offer:
     return Offer(**fields)
 
 
+def make_target(**overrides: Any) -> ShopTarget:
+    fields: dict[str, Any] = {
+        "category_urls": ["https://www.alternate.de/Grafikkarten/NVIDIA-Grafikkarten/RTX-5080"]
+    }
+    fields.update(overrides)
+    return ShopTarget(**fields)
+
+
 def make_entry(**overrides: Any) -> WatchEntry:
-    fields: dict[str, Any] = {"id": "rtx-5080", "name": "RTX 5080", "msrp": Decimal("1169.00")}
+    fields: dict[str, Any] = {
+        "id": "rtx-5080",
+        "name": "RTX 5080",
+        "msrp": Decimal("1169.00"),
+        "shops": {"alternate": make_target()},
+    }
     fields.update(overrides)
     return WatchEntry(**fields)

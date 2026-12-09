@@ -1,0 +1,57 @@
+# ArkRaider watchlist – copy to watchlist.yaml (git-ignored) and adjust.
+# Check it with:  uv run arkraider validate-config
+#
+# Prices are in EUR including VAT. A product is a hit when it is new, sold by the
+# shop itself, orderable and its price incl. shipping is <= max_price
+# (default: msrp) plus tolerance_pct.
+#
+# The MSRPs below are the German launch prices – check the current ones before use.
+
+version: 1
+
+entries:
+  - id: rtx-5090                  # stable slug, used in history and alerts
+    name: GeForce RTX 5090
+    msrp: 2329.00
+    priority: high                # low | medium | high
+    shops:
+      alternate:
+        # Category pages are polled every 2 minutes (ADR-0003). Every product
+        # listed there counts, unless filtered with include/exclude/product_ids.
+        category_urls:
+          - https://www.alternate.de/Grafikkarten/NVIDIA-Grafikkarten/RTX-5090
+
+  - id: rtx-5080
+    name: GeForce RTX 5080
+    msrp: 1169.00
+    tolerance_pct: 3              # also alert up to 3 % above the MSRP
+    priority: high
+    shops:
+      alternate:
+        category_urls:
+          - https://www.alternate.de/Grafikkarten/NVIDIA-Grafikkarten/RTX-5080
+
+  - id: ps5-pro
+    name: PlayStation 5 Pro
+    msrp: 799.99
+    priority: medium
+    shops:
+      alternate:
+        category_urls:
+          - https://www.alternate.de/Gaming/PS5-Pro
+        include: ["PlayStation 5 Pro"]   # all keywords must be in the product name
+        exclude: ["Bundle"]              # none of these may be in it
+
+  - id: switch-2
+    name: Nintendo Switch 2
+    msrp: 469.99
+    priority: medium
+    # Optional active window (timestamps need a timezone):
+    # active_from: 2026-12-15T00:00:00+01:00
+    # expires_at: 2027-03-31T23:59:59+02:00
+    shops:
+      alternate:
+        category_urls:
+          - https://www.alternate.de/Gaming/Nintendo-Switch-2
+        include: ["Switch 2"]
+        exclude: ["Bundle", "Controller", "Tasche", "Hülle"]

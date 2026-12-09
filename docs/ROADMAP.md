@@ -110,10 +110,10 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] New-only and shop-sold-only filters — REQ-019, REQ-022
 
 ### E05 – Watchlist & configuration
-- [ ] YAML watchlist: name, MSRP, max price, shops, category page per shop, priority (low/med/high), active window, launch date, expiry — REQ-026, REQ-055, REQ-056, REQ-058, REQ-061
-- [ ] Initial watchlist: RTX 5090, RTX 5080, consoles — REQ-015
-- [ ] Strict schema validation with clear error messages (Pydantic Settings) — REQ-065, REQ-146
-- [ ] `watchlist.example.yaml` committed, real watchlist git-ignored; `.env` for secrets — REQ-062, REQ-063
+- [x] YAML watchlist: name, MSRP, max price, shops, category page per shop, priority (low/med/high), active window, launch date, expiry — REQ-026, REQ-055, REQ-056, REQ-058, REQ-061
+- [x] Initial watchlist: RTX 5090, RTX 5080, consoles — REQ-015
+- [x] Strict schema validation with clear error messages (Pydantic Settings) — REQ-065, REQ-146
+- [x] `watchlist.example.yaml` committed, real watchlist git-ignored; `.env` for secrets — REQ-062, REQ-063
 
 ### E06 – Adapter framework & Alternate adapter
 - [ ] `ShopAdapter` interface + in-code registry — REQ-033, REQ-034, REQ-145
@@ -141,7 +141,7 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [ ] Ops alerts temporarily to Telegram with `[OPS]` prefix (until E09b) — REQ-087
 
 ### E10a – CLI & first deployment
-- [ ] CLI: `arkraider run`, `check <shop> <url>`, `validate-config` — REQ-131
+- [ ] CLI: `arkraider run`, `check <shop> <url>` (`validate-config` done in E05) — REQ-131
 - [ ] Dockerfile + Compose, < 300 MB RAM, health endpoint bound to the LAN — REQ-150, REQ-154, REQ-158, REQ-182
 - [ ] structlog JSON logging — REQ-149
 - [ ] Deploy to the home-server mini PC, 24/7 — REQ-153, REQ-155, REQ-157
