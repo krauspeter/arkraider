@@ -1,5 +1,6 @@
 """Command-line interface (REQ-131)."""
 
+import asyncio
 from pathlib import Path
 from typing import Annotated
 
@@ -7,7 +8,9 @@ import typer
 from pydantic import ValidationError
 
 from arkraider import __version__
-from arkraider.config import Settings, WatchlistError, load_watchlist
+from arkraider.adapters import registered_shops
+from arkraider.app import run_monitor
+from arkraider.config import Settings, Watchlist, WatchlistError, load_watchlist
 from arkraider.domain.clock import SystemClock
 
 app = typer.Typer(
@@ -16,6 +19,11 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+
+WatchlistOption = Annotated[
+    Path | None,
+    typer.Option("--watchlist", "-w", help="Watchlist file (default: from settings)."),
+]
 
 
 def _version_callback(value: bool) -> None:
@@ -40,14 +48,8 @@ def main(
     """ArkRaider notifies - the purchase is always completed manually."""
 
 
-@app.command("validate-config")
-def validate_config(
-    watchlist: Annotated[
-        Path | None,
-        typer.Option("--watchlist", "-w", help="Watchlist file (default: from settings)."),
-    ] = None,
-) -> None:
-    """Check settings and watchlist and show what would be monitored (REQ-065)."""
+def _load(watchlist: Path | None) -> tuple[Settings, Path, Watchlist]:
+    """Settings and watchlist, or exit with every problem listed."""
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -65,6 +67,21 @@ def validate_config(
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from None
 
+    unknown = sorted({s for e in loaded.entries for s in e.shops} - set(registered_shops()))
+    if unknown:
+        known = ", ".join(registered_shops())
+        typer.echo(
+            f"{path}: no adapter for shop(s) {', '.join(unknown)} (known: {known})", err=True
+        )
+        raise typer.Exit(code=1)
+    return settings, path, loaded
+
+
+@app.command("validate-config")
+def validate_config(watchlist: WatchlistOption = None) -> None:
+    """Check settings and watchlist and show what would be monitored (REQ-065)."""
+    settings, path, loaded = _load(watchlist)
+
     now = SystemClock().now()
     typer.echo(f"{path}: {len(loaded.entries)} entries OK")
     for entry in loaded.entries:
@@ -80,7 +97,14 @@ def validate_config(
 
 
 @app.command()
-def run() -> None:
-    """Start the monitor (not implemented yet - coming in M1a)."""
-    typer.echo("The monitor is not implemented yet (milestone M1a).", err=True)
-    raise typer.Exit(code=1)
+def run(
+    watchlist: WatchlistOption = None,
+    once: Annotated[bool, typer.Option("--once", help="Poll every page once, then exit.")] = False,
+) -> None:
+    """Start the monitor. Alerts are printed to the console until Telegram is set up (E09a)."""
+    settings, path, loaded = _load(watchlist)
+    typer.echo(f"Monitoring {len(loaded.entries)} entries from {path} - Ctrl+C to stop")
+    try:
+        asyncio.run(run_monitor(settings, loaded, typer.echo, once=once))
+    except KeyboardInterrupt:
+        typer.echo("Stopped.")
