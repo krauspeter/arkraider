@@ -67,6 +67,7 @@ def test_exceptions_become_structured() -> None:
     stream = io.StringIO()
     configure_logging("json", stream=stream)
 
+    hidden = "local-value-xyz"  # a local variable that must not end up in the log
     try:
         raise RuntimeError("boom")
     except RuntimeError as exc:
@@ -74,3 +75,18 @@ def test_exceptions_become_structured() -> None:
 
     line = json.loads(stream.getvalue())
     assert line["exception"][0]["exc_type"] == "RuntimeError"
+    assert hidden not in stream.getvalue()
+
+
+def test_console_tracebacks_have_no_locals() -> None:
+    stream = io.StringIO()
+    configure_logging("console", stream=stream)
+
+    hidden = "local-value-xyz"
+    try:
+        raise RuntimeError("boom")
+    except RuntimeError as exc:
+        get_logger().error("handler_failed", exc_info=exc)
+
+    assert "RuntimeError: boom" in stream.getvalue()
+    assert hidden not in stream.getvalue()
