@@ -11,14 +11,14 @@ from collections.abc import Iterable
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session
 
 from arkraider.adapters.health import HealthChange
 from arkraider.domain.events import Event, EventKind
 from arkraider.domain.models import Availability, Condition, Offer, Product
 from arkraider.monitor.bus import EventBus
-from arkraider.monitor.messages import Alert
+from arkraider.monitor.messages import Alert, AlertDelivered
 from arkraider.storage.schema import AlertRow, EventRow, PurchaseRow, SystemEventRow
 
 
@@ -35,11 +35,15 @@ class HistoryStore:
         async def on_alert(alert: Alert) -> None:
             self.record_alert(alert.event)
 
+        async def on_delivered(delivered: AlertDelivered) -> None:
+            self.mark_alert_delivered(delivered.event, delivered.channel, delivered.delivered_at)
+
         async def on_health(change: HealthChange) -> None:
             self.record_health(change)
 
         bus.subscribe(Event, on_event)
         bus.subscribe(Alert, on_alert)
+        bus.subscribe(AlertDelivered, on_delivered)
         bus.subscribe(HealthChange, on_health)
 
     # -- writing -------------------------------------------------------------
@@ -97,6 +101,33 @@ class HistoryStore:
                 product_id=event.product_id,
             )
         )
+
+    def mark_alert_delivered(self, event: Event, channel: str, delivered_at: datetime) -> bool:
+        """Fill in delivery for the newest undelivered alert of `event`.
+
+        Returns False if there is none - e.g. a second channel delivered it already.
+        """
+        with Session(self._engine) as session, session.begin():
+            alert_id = session.scalars(
+                select(AlertRow.id)
+                .where(
+                    AlertRow.entry_id == event.entry_id,
+                    AlertRow.shop == event.shop,
+                    AlertRow.product_id == event.product_id,
+                    AlertRow.kind == event.kind,
+                    AlertRow.created_at == event.occurred_at,
+                    AlertRow.delivered_at.is_(None),
+                )
+                .order_by(AlertRow.id.desc())
+            ).first()
+            if alert_id is None:
+                return False
+            session.execute(
+                update(AlertRow)
+                .where(AlertRow.id == alert_id)
+                .values(channel=channel, delivered_at=delivered_at)
+            )
+            return True
 
     def record_health(self, change: HealthChange) -> int:
         return self._add(

@@ -6,12 +6,13 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine, inspect, select
+from sqlalchemy.orm import Session
 
 from arkraider.adapters.health import HealthChange, HealthKind
 from arkraider.domain.events import Event, EventKind
 from arkraider.domain.models import Availability, Condition
-from arkraider.monitor import Alert, EventBus
+from arkraider.monitor import Alert, AlertDelivered, EventBus
 from arkraider.storage.db import make_engine, migrate, sqlite_url
 from arkraider.storage.schema import AlertRow, Base, Money, PurchaseRow, SystemEventRow, UtcDateTime
 from arkraider.storage.store import HistoryStore
@@ -170,3 +171,45 @@ def test_purchase(store: HistoryStore) -> None:
     )
 
     assert store.count(PurchaseRow) == 1
+
+
+def delivery(engine: Engine) -> list[tuple[str | None, object]]:
+    with Session(engine) as session:
+        rows = session.scalars(select(AlertRow).order_by(AlertRow.id)).all()
+        return [(row.channel, row.delivered_at) for row in rows]
+
+
+class TestDelivery:
+    def test_marks_the_newest_undelivered_alert_of_the_event(
+        self, store: HistoryStore, engine: Engine
+    ) -> None:
+        hit, other = event(EventKind.HIT), event(EventKind.HIT, minutes=5)
+        for e in (hit, other):
+            store.record_event(e)
+        store.record_alert(hit)
+        store.record_alert(other)
+        sent = NOW + timedelta(seconds=3)
+
+        assert store.mark_alert_delivered(hit, "telegram", sent)
+
+        assert delivery(engine) == [("telegram", sent), (None, None)]
+
+    def test_nothing_left_to_mark(self, store: HistoryStore) -> None:
+        hit = event(EventKind.HIT)
+        store.record_event(hit)
+        store.record_alert(hit)
+
+        assert store.mark_alert_delivered(hit, "telegram", NOW)
+        assert not store.mark_alert_delivered(hit, "other", NOW)
+        assert not store.mark_alert_delivered(event(EventKind.BACK_IN_STOCK), "telegram", NOW)
+
+    async def test_delivered_message_on_the_bus(self, store: HistoryStore, engine: Engine) -> None:
+        bus = EventBus()
+        store.subscribe(bus)
+        hit = event(EventKind.HIT)
+
+        await bus.publish(hit)
+        await bus.publish(Alert(entry=make_entry(), event=hit))
+        await bus.publish(AlertDelivered(hit, "telegram", NOW))
+
+        assert delivery(engine) == [("telegram", NOW)]

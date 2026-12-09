@@ -155,6 +155,21 @@ watchlist.yaml: invalid watchlist
   - entry 'rtx-5080': priorty: unknown key - typo?
 ```
 
+### Telegram
+
+Create a bot with [@BotFather](https://t.me/BotFather), send it any message, and look up your chat
+id via `https://api.telegram.org/bot<token>/getUpdates`. Put both into `.env`
+(`ARKRAIDER_TELEGRAM_BOT_TOKEN`, `ARKRAIDER_TELEGRAM_CHAT_ID`) and check the setup:
+
+```bash
+uv run arkraider notify-test   # sends one test message
+```
+
+An alert shows the product (linked), total price vs. MSRP in € and %, shop, delivery time and a
+pre-order marker. Shop problems arrive in the same chat with an `[OPS]` prefix until they move to
+Home Assistant (E09b). If Telegram is down, monitoring and history carry on; the error is reported
+on the console.
+
 ## Running and history
 
 ```bash
@@ -162,13 +177,13 @@ uv run arkraider run          # poll every 2 minutes until Ctrl+C
 uv run arkraider run --once   # one round, then exit
 ```
 
-Until the Telegram notifier exists, alerts are printed to the console. Everything observed is
-written to SQLite in `ARKRAIDER_DATA_DIR` (default `./data/arkraider.db`):
+Alerts and ops messages are printed to the console and, if Telegram is configured, sent to
+your chat. Everything observed is written to SQLite in `ARKRAIDER_DATA_DIR` (default `./data/arkraider.db`):
 
 | Table | Content |
 |---|---|
 | `events` | Append-only: first seen, price and availability changes, restocks, hits, and an hourly heartbeat per unchanged offer – each with a full copy of the offer |
-| `alerts` | Which events were alerted (delivery and feedback follow with Telegram) |
+| `alerts` | Which events were alerted, and when and on which channel they were delivered |
 | `system_events` | Shop paused, failing, recovered |
 | `purchases` | Purchases made after an alert |
 

@@ -22,6 +22,7 @@ from arkraider.app import run_monitor
 from arkraider.check import check_page
 from arkraider.config import Settings, Watchlist, WatchlistError, load_watchlist
 from arkraider.domain.clock import SystemClock
+from arkraider.notifiers.telegram import TelegramError, send_test_message
 from arkraider.ops import backup_database, configure_logging, get_logger, prune_backups
 
 app = typer.Typer(
@@ -109,6 +110,21 @@ def validate_config(watchlist: WatchlistOption = None) -> None:
 
     telegram = "configured" if settings.telegram_configured else "not configured - no alerts"
     typer.echo(f"Telegram: {telegram}")
+
+
+@app.command("notify-test")
+def notify_test(watchlist: WatchlistOption = None) -> None:
+    """Send one test message to the configured Telegram chat (REQ-080)."""
+    settings, _, _ = _load(watchlist)
+    if settings.telegram_bot_token is None or settings.telegram_chat_id is None:
+        typer.echo("Telegram is not configured - set ARKRAIDER_TELEGRAM_BOT_TOKEN and _CHAT_ID.")
+        raise typer.Exit(code=1)
+    try:
+        asyncio.run(send_test_message(settings.telegram_bot_token, settings.telegram_chat_id))
+    except TelegramError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo("Test message sent.")
 
 
 @app.command()
