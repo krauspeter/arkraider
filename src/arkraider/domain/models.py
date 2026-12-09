@@ -24,6 +24,14 @@ def _require_aware_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+def is_valid_gtin(value: str) -> bool:
+    try:
+        _validate_gtin(value)
+    except ValueError:
+        return False
+    return True
+
+
 def _validate_gtin(value: str) -> str:
     """Validate an EAN/GTIN (8, 12, 13 or 14 digits) including its check digit."""
     digits = value.strip()

@@ -99,7 +99,7 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] Product page: full schema.org `Product`/`Offer` JSON-LD (price, availability, seller, condition, shipping cost, delivery time; EAN in `gtin8`) — REQ-051
 - [x] Category page: 24 products per page with price + availability in HTML, no JSON-LD — REQ-045
 - [x] Plain HTTP client with an honest user agent gets HTTP 200, no challenge; site runs behind Cloudflare — REQ-177
-- [ ] Read Alternate's terms of service and write the ToS note — REQ-175
+- [x] Alternate's terms of service: AGB (sections 1–21) cover purchases only, no clause on automated access; note in the adapter docstring — REQ-175
 
 ### E04 – Domain core
 - [x] Pydantic models: `Product` (EAN, variants), `Offer` (incl. currency), `WatchEntry`, `Event` — REQ-016, REQ-017, REQ-073, REQ-147
@@ -116,14 +116,14 @@ Shared infrastructure is built once in `heimserver`, not here. ArkRaider only pr
 - [x] `watchlist.example.yaml` committed, real watchlist git-ignored; `.env` for secrets — REQ-062, REQ-063
 
 ### E06 – Adapter framework & Alternate adapter
-- [ ] `ShopAdapter` interface + in-code registry — REQ-033, REQ-034, REQ-145
-- [ ] Shared HTTP layer: `httpx` async client, honest user agent, `robots.txt` check — REQ-042, REQ-047, REQ-048
-- [ ] Per-domain rate limiter with hard cap (60 req/h) + exponential backoff — REQ-048, REQ-049, REQ-176
-- [ ] Alternate category-page parser (`selectolax`): product ID, price, availability for all items on the page — REQ-041, REQ-043, REQ-045
-- [ ] Product-page fetch only on change; JSON-LD `Offer` extractor as default strategy — REQ-045, REQ-051
-- [ ] Bot protection / Cloudflare challenge detected → pause adapter + ops alert, resume slower — REQ-177
-- [ ] Parser broken → pause + ops alert; save HTML snapshot as new fixture — REQ-036, REQ-053
-- [ ] Fixture-based parser tests (category + product page); ToS note in adapter docstring — REQ-054, REQ-175
+- [x] `ShopAdapter` interface + in-code registry — REQ-033, REQ-034, REQ-145
+- [x] Shared HTTP layer: `httpx` async client, honest user agent, `robots.txt` check — REQ-042, REQ-047, REQ-048
+- [x] Per-domain rate limiter with hard cap (60 req/h) + exponential backoff — REQ-048, REQ-049, REQ-176
+- [x] Alternate category-page parser (`selectolax`): product ID, price, availability for all items on the page — REQ-041, REQ-043, REQ-045
+- [x] Product-page fetch only on change; JSON-LD `Offer` extractor as default strategy — REQ-045, REQ-051
+- [x] Bot protection / Cloudflare challenge detected → pause adapter + ops alert, resume slower — REQ-177
+- [x] Parser broken → pause + ops alert; save HTML snapshot as new fixture — REQ-036, REQ-053
+- [x] Fixture-based parser tests (category + product page); ToS note in adapter docstring — REQ-054, REQ-175
 
 ### E07 – Scheduler
 - [ ] asyncio scheduling loop, default interval 2 min per category page — REQ-045, REQ-143

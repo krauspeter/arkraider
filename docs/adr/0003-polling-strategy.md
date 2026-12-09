@@ -45,3 +45,18 @@ the JSON-LD `Offer` as the authoritative data (seller, condition, shipping, EAN)
   reappears; the watchlist entry may fall back to polling its product page at a slow interval.
 - The category-page parser depends on Alternate's HTML structure and is the part most likely to
   break – covered by the "pause + alert + save snapshot" rule (REQ-036, REQ-053).
+
+## Addendum 2026-12-09 – pagination and sorting
+
+Building the adapter showed that categories have more than one page: the RTX 5080 category lists
+44 products, 24 per page. Polling every page would multiply the requests again.
+
+Alternate offers `?s=price_asc` (cheapest first). A hit is by definition at or below the price
+limit, so it is always among the cheapest products – the **first page sorted by price** is enough.
+The adapter adds `s=price_asc` and drops any `page` parameter itself; the watchlist keeps the plain
+category URL.
+
+Remaining risk: the sort includes products that cannot be bought. If more than 24 unavailable
+products were cheaper than an available hit, the hit would be on page 2. With real prices (cheapest
+RTX 5080 on 2026-12-09: 1,879 €, MSRP 1,169 €) this is far away; if it ever matters, an entry can
+list `product_ids` to be checked on their product pages.
