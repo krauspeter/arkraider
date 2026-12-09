@@ -21,6 +21,8 @@ from arkraider.domain.alerts import CooldownGate
 from arkraider.domain.clock import Clock, SystemClock
 from arkraider.domain.events import EventKind
 from arkraider.monitor import Alert, EventBus, Monitor, RoundCompleted, Scheduler
+from arkraider.storage.db import make_engine, migrate, sqlite_url
+from arkraider.storage.store import HistoryStore
 
 Output = Callable[[str], None]
 
@@ -38,8 +40,32 @@ async def run_monitor(
     stop: asyncio.Event | None = None,
 ) -> None:
     clock = clock or SystemClock()
-    bus = EventBus(on_error=lambda exc, msg: out(f"[ERROR] {type(msg).__name__}: {exc!r}"))
-    _subscribe_console(bus, out)
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    engine = make_engine(sqlite_url(settings.database_path))
+    try:
+        migrate(engine)
+        store = HistoryStore(engine)
+        bus = EventBus(on_error=lambda exc, msg: out(f"[ERROR] {type(msg).__name__}: {exc!r}"))
+        store.subscribe(bus)  # first: stored before anyone is notified
+        _subscribe_console(bus, out)
+        await _run(settings, watchlist, out, bus, store, clock, sleep, once=once, stop=stop)
+    finally:
+        engine.dispose()
+
+
+async def _run(
+    settings: Settings,
+    watchlist: Watchlist,
+    out: Output,
+    bus: EventBus,
+    store: HistoryStore,
+    clock: Clock,
+    sleep: Sleep,
+    *,
+    once: bool,
+    stop: asyncio.Event | None,
+) -> None:
+    cooldown = CooldownGate(settings.alert_cooldown)
 
     async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as http:
         client = PoliteClient(http, RateLimiter(clock, sleep=sleep), clock, sleep=sleep)
@@ -50,9 +76,14 @@ async def run_monitor(
             adapters,
             bus,
             clock,
-            cooldown=CooldownGate(settings.alert_cooldown),
+            cooldown=cooldown,
             snapshot_dir=settings.data_dir / "snapshots",
         )
+        restored = monitor.restore(
+            store.latest_events(), store.alerts_since(clock.now() - settings.alert_cooldown)
+        )
+        if restored:
+            out(f"Restored the last state of {restored} offers from {settings.database_path}")
         scheduler = Scheduler(monitor, bus, clock, sleep=sleep)
         if once:
             await scheduler.run_once()

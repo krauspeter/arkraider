@@ -138,6 +138,26 @@ watchlist.yaml: invalid watchlist
   - entry 'rtx-5080': priorty: unknown key - typo?
 ```
 
+## Running and history
+
+```bash
+uv run arkraider run          # poll every 2 minutes until Ctrl+C
+uv run arkraider run --once   # one round, then exit
+```
+
+Until the Telegram notifier exists, alerts are printed to the console. Everything observed is
+written to SQLite in `ARKRAIDER_DATA_DIR` (default `./data/arkraider.db`):
+
+| Table | Content |
+|---|---|
+| `events` | Append-only: first seen, price and availability changes, restocks, hits, and an hourly heartbeat per unchanged offer – each with a full copy of the offer |
+| `alerts` | Which events were alerted (delivery and feedback follow with Telegram) |
+| `system_events` | Shop paused, failing, recovered |
+| `purchases` | Purchases made after an alert |
+
+Money is stored in cents, timestamps in UTC. The schema is migrated with Alembic on every start;
+after a restart the last known state is loaded, so a deploy does not repeat alerts.
+
 ## Development
 
 Checks (the same as in CI):

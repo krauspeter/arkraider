@@ -10,13 +10,18 @@ For each product on the page that belongs to an active watch entry:
 3. The offer goes through `detect_changes`; all events are published (history),
    alert-worthy ones pass the cooldown and are published as `Alert`.
 
+Products that stay unchanged get a HEARTBEAT event once an hour, so history
+shows they were still watched (REQ-106). After a restart, `restore` loads the last
+known state from history, so a deploy neither repeats alerts nor loses changes.
+
 Adapter errors never escape: they update the shop's `AdapterHealth`, and any
 resulting `HealthChange` is published for a system alert.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
@@ -32,14 +37,19 @@ from arkraider.adapters.snapshots import save_snapshot
 from arkraider.config.watchlist import Watchlist
 from arkraider.domain.alerts import CooldownGate, select_alerts
 from arkraider.domain.clock import Clock
-from arkraider.domain.events import OfferState, detect_changes
+from arkraider.domain.events import Event, EventKind, OfferState, detect_changes
 from arkraider.domain.models import Offer, WatchEntry
-from arkraider.domain.rules import ORDERABLE
+from arkraider.domain.rules import ORDERABLE, evaluate
 from arkraider.monitor.bus import EventBus
 from arkraider.monitor.messages import Alert
 
 Page = tuple[str, str]
 """(shop, category URL)"""
+
+_Key = tuple[str, str, str]
+"""(watch entry, shop, product)"""
+
+HEARTBEAT_INTERVAL = timedelta(hours=1)
 
 
 class PollResult(StrEnum):
@@ -70,8 +80,37 @@ class Monitor:
         self._cooldown = cooldown
         self._snapshot_dir = snapshot_dir
         self._health = {shop: AdapterHealth(shop) for shop in adapters}
-        self._states: dict[tuple[str, str, str], OfferState] = {}
+        self._states: dict[_Key, OfferState] = {}
+        self._offers: dict[_Key, Offer] = {}
+        self._written_at: dict[_Key, datetime] = {}
         self._seen: dict[tuple[str, str], object] = {}
+
+    def restore(self, latest: Iterable[Event], alerts: Iterable[Event] = ()) -> int:
+        """Load the newest event per product and recent alerts from history.
+
+        The hit flag is evaluated against the current watchlist, so an offer that
+        is still a hit does not alert again after a restart. Returns how many
+        states were restored; events of entries no longer watched are ignored.
+        """
+        now = self._clock.now()
+        entries = {entry.id: entry for entry in self._watchlist.entries}
+        restored = 0
+        for event in latest:
+            entry = entries.get(event.entry_id)
+            if entry is None:
+                continue
+            key = (entry.id, event.shop, event.product_id)
+            self._states[key] = OfferState(
+                availability=event.offer.availability,
+                total_price=event.offer.total_price,
+                is_hit=evaluate(entry, event.offer, now).is_hit,
+            )
+            self._offers[key] = event.offer
+            self._written_at[key] = event.occurred_at
+            restored += 1
+        for alert in alerts:
+            self._cooldown.remember(alert)
+        return restored
 
     def health(self, shop: str) -> AdapterHealth:
         return self._health[shop]
@@ -103,7 +142,11 @@ class Monitor:
         for item in items:
             entries = self._entries_for(shop, url, item)
             key = (shop, item.product.product_id)
-            if not entries or self._seen.get(key) == item.signature:
+            if not entries:
+                continue
+            if self._seen.get(key) == item.signature:
+                for entry in entries:
+                    await self._heartbeat(entry, shop, item.product.product_id)
                 continue
             offer = _offer_from_listing(item)
             if any(_could_be_hit(entry, item) for entry in entries):
@@ -129,13 +172,36 @@ class Monitor:
 
     async def _apply(self, entry: WatchEntry, offer: Offer) -> None:
         key = (entry.id, offer.product.shop, offer.product.product_id)
-        state, events = detect_changes(entry, self._states.get(key), offer, self._clock.now())
+        now = self._clock.now()
+        state, events = detect_changes(entry, self._states.get(key), offer, now)
         self._states[key] = state
+        self._offers[key] = offer
+        if not events:
+            await self._heartbeat(entry, offer.product.shop, offer.product.product_id)
+            return
+        self._written_at[key] = now
         for event in events:
             await self._bus.publish(event)
         for event in select_alerts(events):
             if self._cooldown.allow(event):
                 await self._bus.publish(Alert(entry=entry, event=event))
+
+    async def _heartbeat(self, entry: WatchEntry, shop: str, product_id: str) -> None:
+        key = (entry.id, shop, product_id)
+        offer, now = self._offers.get(key), self._clock.now()
+        last = self._written_at.get(key)
+        if offer is None or (last is not None and now - last < HEARTBEAT_INTERVAL):
+            return
+        self._written_at[key] = now
+        await self._bus.publish(
+            Event(
+                kind=EventKind.HEARTBEAT,
+                entry_id=entry.id,
+                offer=offer.model_copy(update={"observed_at": now}),
+                occurred_at=now,
+                reason="unchanged",
+            )
+        )
 
     async def _report(self, shop: str, error: AdapterError) -> None:
         health, now = self._health[shop], self._clock.now()

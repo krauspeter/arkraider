@@ -14,6 +14,8 @@ from arkraider.domain.clock import FrozenClock
 from arkraider.domain.events import Event, EventKind
 from arkraider.domain.models import Availability
 from arkraider.monitor import Alert
+from arkraider.storage.db import make_engine, sqlite_url
+from arkraider.storage.store import HistoryStore
 from tests.adapters.conftest import FakeSleep, fixture_html
 from tests.domain.factories import NOW, make_entry, make_offer
 from tests.monitor.fakes import CATEGORY
@@ -46,6 +48,35 @@ async def test_one_round_against_mocked_alternate(
 
     assert len(lines) == 1
     assert "round: 1 polled, 0 skipped, 0 failed" in lines[0]
+
+
+async def test_second_start_restores_from_history(
+    tmp_path: Path, respx_mock: respx.MockRouter
+) -> None:
+    respx_mock.get("https://www.alternate.de/robots.txt").mock(return_value=Response(404))
+    respx_mock.get(f"{CATEGORY}?s=price_asc").mock(
+        return_value=Response(200, text=fixture_html("alternate/listing-rtx5080.html"))
+    )
+    clock = FrozenClock(NOW)
+    watchlist = Watchlist(version=1, entries=[make_entry()])
+    lines: list[str] = []
+
+    for _ in range(2):
+        await run_monitor(
+            settings(tmp_path),
+            watchlist,
+            lines.append,
+            once=True,
+            clock=clock,
+            sleep=FakeSleep(clock),
+        )
+
+    assert lines[1].startswith("Restored the last state of 24 offers")
+    engine = make_engine(sqlite_url(tmp_path / "arkraider.db"))
+    try:
+        assert len(HistoryStore(engine).events()) == 24  # nothing written twice
+    finally:
+        engine.dispose()
 
 
 async def test_run_forever_stops_on_event(tmp_path: Path, respx_mock: respx.MockRouter) -> None:

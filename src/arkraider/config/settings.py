@@ -47,3 +47,7 @@ class Settings(BaseSettings):
     @property
     def alert_cooldown(self) -> timedelta:
         return timedelta(minutes=self.alert_cooldown_minutes)
+
+    @property
+    def database_path(self) -> Path:
+        return self.data_dir / "arkraider.db"

@@ -24,6 +24,8 @@ class EventKind(StrEnum):
     BACK_IN_STOCK = "back_in_stock"
     PREORDER_OPENED = "preorder_opened"
     HIT = "hit"
+    HEARTBEAT = "heartbeat"
+    """Unchanged, still observed - written hourly so history has no silent gaps (REQ-106)."""
 
 
 # Transitions that count as "back in stock". UNKNOWN is left out on purpose:
