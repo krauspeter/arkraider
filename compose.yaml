@@ -23,6 +23,7 @@ services:
     volumes:
       - ./data:/app/data # SQLite history, snapshots, daily backups in ./data/backups
       - ./watchlist.yaml:/app/watchlist.yaml:ro
+      - /etc/localtime:/etc/localtime:ro # times in messages in the server's time zone (REQ-112)
     ports:
       # Health endpoint on localhost only. To reach it from the LAN, set ARKRAIDER_HEALTH_BIND
       # in a shell or in the .env next to this file to the server's LAN IP - never 0.0.0.0.
