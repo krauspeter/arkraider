@@ -120,6 +120,8 @@ The container restarts by itself (`restart: unless-stopped`), stays below 300 MB
 all data in `./data`. Its health endpoint is published on `127.0.0.1` only; set
 `ARKRAIDER_HEALTH_BIND` in `.env` to the server's LAN IP to reach it from the LAN – never
 `0.0.0.0`. Backups and restore: see [Operation](#operation).
+A step-by-step guide for the first deployment, from creating the Telegram bot to the restore
+test, is in [docs/deployment-heimserver.md](docs/deployment-heimserver.md) (German).
 
 Development setup (needs [uv](https://docs.astral.sh/uv/)):
 
