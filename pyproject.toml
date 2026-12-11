@@ -1,6 +1,6 @@
 [project]
 name = "arkraider"
-version = "0.0.0"
+version = "0.1.0"
 description = "Personal stock & price monitor for hard-to-get gaming hardware – notifies, never buys."
 readme = "README.md"
 license = "MIT"
