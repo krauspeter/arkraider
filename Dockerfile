@@ -2,7 +2,7 @@
 # Small runtime image (REQ-154, REQ-158): dependencies are installed with uv in a build
 # stage; the final image only contains Python and the virtual environment.
 
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.10.12 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -18,7 +18,7 @@ COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 RUN useradd --create-home --uid 10001 arkraider \
     && mkdir -p /app/data/backups \
     && chown -R arkraider:arkraider /app/data
